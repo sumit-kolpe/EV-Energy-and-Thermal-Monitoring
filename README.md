@@ -21,7 +21,7 @@ All four hypothesis tests pass the Bonferroni level (0.05 / 4 = 0.0125).
 ```
 EV-Energy-and-Thermal-Monitoring/
 ├── EV_Energy_and_Thermal_Monitoring.ipynb   # the project: download, cleaning, EDA, models, hypothesis tests
-├── Difficulty_Concept_Location.ipynb        # where each difficulty concept is used, and why
+├── CIS_5450_Project_Difficulty_Topics.ipynb # difficulty topics: how and why each one is used
 ├── EV_Project_Overview.pdf                  # one-page summary of the story and models
 ├── figures/                                 # interactive plotly charts (open in a browser)
 │   ├── eda_energy_landscape.html            # 3D: energy use vs outside temperature and speed (2.4)
