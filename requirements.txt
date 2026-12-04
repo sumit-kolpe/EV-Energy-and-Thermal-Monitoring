@@ -11,3 +11,6 @@ threadpoolctl
 ipykernel
 jupyterlab
 tqdm
+torch
+imbalanced-learn
+plotly
