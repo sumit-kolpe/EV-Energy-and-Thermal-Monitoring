@@ -12,3 +12,8 @@ Thumbs.db
 desktop.ini
 # virtual environment
 .venv/
+
+# local-only files
+dataset_anonymized/
+~$*
+RxSense*.pptx
