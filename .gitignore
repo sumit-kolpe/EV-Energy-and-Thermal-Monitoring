@@ -1,5 +1,5 @@
-# data is downloaded and built locally by the notebook (raw ~1.2 GB, processed ~30 MB)
-data/
+# raw data is downloaded by the notebook (~800 MB, files exceed GitHub's 100 MB limit); processed data is committed
+data/raw/
 *.zip
 *.part
 # python / jupyter
