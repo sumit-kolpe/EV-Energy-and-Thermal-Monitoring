@@ -1,0 +1,14 @@
+{
+  "raw_readings": 98061214,
+  "impossible_timestamps": 812,
+  "rows_10s": 911145,
+  "trips": 2389,
+  "spikes_removed": {
+    "bat_inlet_temp": 18526,
+    "bat_outlet_temp": 19599,
+    "coolant_temp": 104,
+    "motor_temp": 86,
+    "rotor_temp": 169,
+    "ambient_temp": 42
+  }
+}

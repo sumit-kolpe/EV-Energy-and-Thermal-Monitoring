@@ -1,0 +1,16 @@
+column,missing_raw_pct,missing_after_fill_pct,values,placeholder_zeros,out_of_range
+speed,51.42,51.44,442612.0,0.0,132.0
+soc,5.12,3.98,864494.0,30.0,1.0
+hv_voltage,2.2,1.25,891059.0,2.0,10.0
+hv_aux_power,31.32,31.1,625785.0,0.0,4.0
+ambient_temp,32.3,27.52,616868.0,0.0,0.0
+interior_temp,95.41,95.07,41815.0,0.0,0.0
+bat_temp,94.05,64.08,54227.0,18.0,0.0
+bat_temp_min,94.11,63.84,53649.0,4723.0,0.0
+bat_inlet_temp,32.81,27.92,612241.0,20948.0,7170.0
+bat_outlet_temp,32.84,27.86,611892.0,21680.0,7108.0
+coolant_temp,28.88,28.21,648007.0,0.0,0.0
+motor_temp,30.32,29.64,634906.0,0.0,0.0
+rotor_temp,28.9,28.22,647855.0,0.0,0.0
+ptc_current,96.02,95.9,,,
+ptc_voltage,96.02,95.91,,,
