@@ -29,9 +29,13 @@ EV-Energy-and-Thermal-Monitoring/
 ├── proposal/                                # project proposal (.pdf and LaTeX source)
 ├── requirements.txt
 ├── README.md
-└── data/                                    # created by the notebook, never committed
-    ├── raw/                                 #   original parquet files from Zenodo (~1.2 GB)
-    └── processed/                           #   cleaned data (~30 MB) and saved LSTM results
+└── data/
+    ├── raw/                                 # downloaded from Zenodo; not committed
+    ├── processed/                           # supplied cleaned tables and cached LSTM results
+    │   ├── lstm_autoencoder.py              # LSTM training code, also written by section 4.4
+    │   ├── rq2_sequences.npz                # sequence inputs and fitting/validation masks
+    │   └── rq2_lstm_results.json             # search results, training history and predictions
+    └── extension/                           # supplied Tesla drive and battery-capacity CSVs
 ```
 
 ## Running it
@@ -44,9 +48,26 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-Open `EV_Energy_and_Thermal_Monitoring.ipynb`, pick the `.venv` kernel and run all cells. The first run downloads the raw dataset from Zenodo (about 620 MB), builds `data/processed/` and trains the RQ2 LSTM, which takes a few minutes. Later runs reuse these files. To rebuild them, set `REBUILD_DATA = True` or `RETRAIN_LSTM = True` in section 1.1.
+Open `EV_Energy_and_Thermal_Monitoring.ipynb`, pick the `.venv` kernel and run all cells with the repository root as the working directory. The notebook downloads the raw dataset from Zenodo (about 620 MB) if it is absent; the early raw-data analyses still require it even when processed tables are supplied.
 
-The `data/` folder is in `.gitignore`. To keep the raw download somewhere else (for example outside OneDrive), set `EV_RAW_DIR` before starting Jupyter: `$env:EV_RAW_DIR="C:\ev_raw"` in PowerShell, or `export EV_RAW_DIR=~/ev_raw` on macOS/Linux.
+### Default execution and LSTM retraining
+
+The repository supplies processed tables and cached LSTM results. The controls in section 1.1 default to:
+
+```python
+REBUILD_DATA = False
+RETRAIN_LSTM = False
+```
+
+- **Default run:** loads the supplied processed tables and, in section 4.4, loads `data/processed/rq2_lstm_results.json`. Other models are fitted during execution. Missing processed tables are rebuilt; a missing LSTM results file triggers training.
+- **Rebuild data:** set `REBUILD_DATA = True` to regenerate the processed tables from the raw readings. This does not automatically retrain the LSTM.
+- **Retrain LSTM:** set `RETRAIN_LSTM = True` and run the notebook from the start to repeat the LSTM hyperparameter search and training in a separate process using the kernel's Python. This overwrites the cached results and can take substantially longer; runtime and numerical results depend on the machine and installed packages.
+
+The LSTM JSON stores hyperparameter-search results, training history and predictions for the forecasting rows, **not trained model weights**. Loading it reproduces the evaluation of those saved predictions; it does not train the LSTM or generate predictions for new observations. The notebook reconstructs and writes `rq2_sequences.npz` on each run, including when it reuses the JSON results.
+
+**Cache consistency:** predictions are currently matched to observations by row position. The notebook does not automatically validate a cache fingerprint or row identifiers. If you change the processed data, forecasting features, eligibility filters, row ordering, train/validation/test splits or LSTM training code, set `RETRAIN_LSTM = True` to regenerate compatible results. Treat the supplied cache as belonging to the accompanying processed dataset and notebook configuration.
+
+Raw downloads are ignored by Git; selected processed files, LSTM results and extension CSVs are tracked. To keep the raw download somewhere else (for example outside OneDrive), set `EV_RAW_DIR` before starting Jupyter: `$env:EV_RAW_DIR="C:\ev_raw"` in PowerShell, or `export EV_RAW_DIR=~/ev_raw` on macOS/Linux.
 
 **Windows note:** if an import fails with "An Application Control policy has blocked this file", Windows Smart App Control is blocking a brand-new package build. Install the previous release instead, e.g. `pip install "pandas<3.1"`.
 
