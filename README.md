@@ -1,124 +1,85 @@
 # EV Energy and Thermal Monitoring
 
-We are building a context-aware EV energy and thermal monitoring system. It learns how electric vehicles behave from about two years of real-world telemetry (7 vehicles), groups trips into driving regimes, forecasts battery temperature and trip energy use, and tests which conditions drive them.
+CIS 5450 final project. We use real-world telemetry from 7 electric vehicles (98M sensor readings, 2021–2023) to answer one question: **what drives an EV's energy use, battery temperature and charging, and can we predict them from the car's own data?**
 
-The full Phase 1 write-up (what was done, findings, what every file is) is in **[docs/PHASE1_REPORT.md](docs/PHASE1_REPORT.md)**.
+**Everything is in one notebook: [`EV_Energy_and_Thermal_Monitoring.ipynb`](EV_Energy_and_Thermal_Monitoring.ipynb).**
 
-## Team
+## Research questions and results
 
-| Member | Main responsibility |
-| --- | --- |
-| Sumit Kolpe | Data loading, cleaning, EDA; supervised learning: trip energy use |
-| Dee Xie | Supervised learning: battery temperature forecasting; data cleaning, EDA |
-| Hari Raman | Hypothesis testing and bootstrapping; supervised learning: battery temperature forecasting |
-| Aditya Bajoria | Unsupervised learning; hypothesis testing |
-| Aditya Muppavarapu | Supervised learning: trip energy use; unsupervised learning |
+| Part | Question | Models | Result (test set) |
+| --- | --- | --- | --- |
+| 1–2 · Data and EDA | How do we turn 98M raw readings into clean data, and what patterns should the models use? | DuckDB, pandas | 911,145 ten-second rows, 2,389 trips |
+| 3 · RQ1 Energy use | After 5 minutes of a trip, how much battery will the rest use? | Mean → Lasso, Random Forest | Lasso MAE 4.84 vs 5.38 SOC %/100 km (10% better, p = 0.0002); outside temperature is the main driver |
+| 4 · RQ2 Battery temperature | Can we forecast pack temperature 5 minutes ahead? | Persistence → Ridge, XGBoost, LSTM autoencoder | XGBoost MAE 0.32 vs 0.57 °C (44% better); fast driving heats the pack at the same outside temperature (p = 0.0015) |
+| 5 · RQ3 Driving behaviour | What driving styles exist, and do they use different energy? | Speed bins → K-Means, PCA | 4 styles (silhouette 0.27 vs 0.14); energy differs only after removing temperature (p = 0.0002) |
+| 6 · RQ4 Charging | When a car parks, will it be charged before its next trip? | Battery rule → Logistic regression, SVM | With planned departure: PR-AUC 0.66 vs 0.64, better in 4 of 5 future windows; parking time adds information (p ≤ 0.001) |
 
-## Project phases
-
-| Phase | What it covers | Research question | Owners | Status |
-| --- | --- | --- | --- | --- |
-| 0. Proposal | Problem, dataset choice, modelling and testing plan | – | All | Done |
-| 1. Data pipeline & EDA | Load 98M raw readings with DuckDB, clean, build 10 s grid, split trips, EDA | – | Sumit, Dee | **Done** |
-| 2. Driving regimes | K-Means on trip features, silhouette score, PCA plots; regime label per trip | RQ1 | Aditya B., Aditya M. | Next |
-| 3a. Battery temperature forecasting | Predict battery temperature 5 min ahead; persistence/ARIMA baseline vs Random Forest, XGBoost, LSTM; RMSE, R² | RQ2 | Dee, Hari | Not started |
-| 3b. Trip energy forecasting | Predict rest-of-trip SOC %/100 km from the first minutes; Lasso baseline vs Random Forest/XGBoost (LSTM optional) | RQ3 | Aditya M., Sumit | Not started |
-| 3c. Thermal-demand classification (extension) | Will the battery become thermally demanding in the next 5 min? Logistic regression vs Random Forest/XGBoost; precision, recall, F1, ROC-AUC | RQ4 | Dee, Hari | Not started |
-| 4. Hypothesis testing | Permutation tests (10,000 shuffles, within vehicle, trip as unit) for RQ1–RQ4 | RQ1–RQ4 | Hari, Aditya B. | Not started |
-| 5. Usage patterns & battery health (extension) | Link long-term usage to battery State of Health using the TUM SOH dataset; exploratory with 7 vehicles | RQ5 | Optional | Not started |
-| 6. Final report & presentation | Results, figures, limitations, slides | – | All | Not started |
-
-Research questions (from the proposal):
-- **RQ1:** Does energy consumption differ between driving regimes?
-- **RQ2:** Do recent operating conditions predict battery temperature 5 minutes ahead, beyond the current temperature?
-- **RQ3:** Does early-trip driving behaviour predict energy use for the rest of the trip?
-- **RQ4:** Does recent history predict thermal demand 5 minutes ahead?
-- **RQ5:** Do long-term driving patterns predict battery State of Health?
+All four hypothesis tests pass the Bonferroni level (0.05 / 4 = 0.0125).
 
 ## Repository layout
 
 ```
 EV-Energy-and-Thermal-Monitoring/
-├── README.md
+├── EV_Energy_and_Thermal_Monitoring.ipynb   # the project: download, cleaning, EDA, models, hypothesis tests
+├── CIS_5450_Project_Difficulty_Topics.ipynb # difficulty topics: how and why each one is used
+├── EV_Project_Overview.pdf                  # one-page summary of the story and models
+├── figures/                                 # interactive plotly charts (open in a browser)
+│   ├── eda_energy_landscape.html            # 3D: energy use vs outside temperature and speed (2.4)
+│   └── rq3_energy_by_style.html             # energy vs temperature by driving style (5.4)
+├── proposal/                                # project proposal (.pdf and LaTeX source)
 ├── requirements.txt
-├── CIS_5450_-_Project_Proposal.pdf
-├── docs/
-│   └── PHASE1_REPORT.md            # Phase 1 report: steps, findings, file guide
-├── src/
-│   └── ev_pipeline.py              # shared functions: download, DuckDB SQL, cleaning, trips
-├── notebooks/
-│   ├── 01_data_acquisition_and_profiling.ipynb   # Phase 1: download + DuckDB profiling
-│   ├── 02_cleaning_and_trip_segmentation.ipynb   # Phase 1: 10 s grid, cleaning, trips
-│   └── 03_eda.ipynb                              # Phase 1: exploratory analysis
-├── config/
-│   └── signal_map.json             # raw value_id -> column names
-├── data/
-│   ├── raw/                        # original download (~1.2 GB, not in git)
-│   ├── interim/                    # intermediate files (not in git)
-│   └── processed/                  # cleaned datasets used by all later phases
-└── reports/
-    ├── eda_summary.md              # key EDA numbers
-    └── figures/                    # all charts (PNG)
+├── README.md
+└── data/
+    ├── raw/                                 # downloaded from Zenodo; not committed
+    ├── processed/                           # supplied cleaned tables and cached LSTM results
+    │   ├── lstm_autoencoder.py              # LSTM training code, also written by section 4.4
+    │   ├── rq2_sequences.npz                # sequence inputs and fitting/validation masks
+    │   └── rq2_lstm_results.json             # search results, training history and predictions
+    └── extension/                           # supplied Tesla drive and battery-capacity CSVs
 ```
 
-New work goes into numbered notebooks so the order stays clear:
-`04_driving_regimes.ipynb` (Phase 2), `05_battery_temp_forecasting.ipynb` (3a), `06_trip_energy_forecasting.ipynb` (3b), `07_thermal_demand_classification.ipynb` (3c), `08_hypothesis_tests.ipynb` (Phase 4), `09_soh_extension.ipynb` (Phase 5).
-
-## Getting started
+## Running it
 
 ```bash
 git clone https://github.com/sumit-kolpe/EV-Energy-and-Thermal-Monitoring.git
 cd EV-Energy-and-Thermal-Monitoring
+python -m venv .venv
+.venv\Scripts\activate          # Windows  (macOS/Linux: source .venv/bin/activate)
 pip install -r requirements.txt
 ```
 
-The cleaned data is already in `data/processed/`, so you don't need to re-run Phase 1 to start modelling:
+Open `EV_Energy_and_Thermal_Monitoring.ipynb`, pick the `.venv` kernel and run all cells with the repository root as the working directory. The notebook downloads the raw dataset from Zenodo (about 620 MB) if it is absent; the early raw-data analyses still require it even when processed tables are supplied.
+
+### Default execution and LSTM retraining
+
+The repository supplies processed tables and cached LSTM results. The controls in section 1.1 default to:
 
 ```python
-import sys; sys.path.insert(0, "../src")      # from inside notebooks/
-import pandas as pd, ev_pipeline as ev
-
-tel   = pd.read_parquet("../data/processed/telemetry_10s.parquet")   # one row per vehicle per 10 s
-trips = pd.read_parquet("../data/processed/trips.parquet")           # one row per trip
+REBUILD_DATA = False
+RETRAIN_LSTM = False
 ```
 
-Column definitions are at the end of notebook 02. Pipeline settings (window size, trip rules, cleaning counts) are in `data/processed/pipeline_params.json`.
+- **Default run:** loads the supplied processed tables and, in section 4.4, loads `data/processed/rq2_lstm_results.json`. Other models are fitted during execution. Missing processed tables are rebuilt; a missing LSTM results file triggers training.
+- **Rebuild data:** set `REBUILD_DATA = True` to regenerate the processed tables from the raw readings. This does not automatically retrain the LSTM.
+- **Retrain LSTM:** set `RETRAIN_LSTM = True` and run the notebook from the start to repeat the LSTM hyperparameter search and training in a separate process using the kernel's Python. This overwrites the cached results and can take substantially longer; runtime and numerical results depend on the machine and installed packages.
 
-### Re-running Phase 1 from scratch (optional)
+The LSTM JSON stores hyperparameter-search results, training history and predictions for the forecasting rows, **not trained model weights**. Loading it reproduces the evaluation of those saved predictions; it does not train the LSTM or generate predictions for new observations. The notebook reconstructs and writes `rq2_sequences.npz` on each run, including when it reuses the JSON results.
 
-Notebook 01 downloads the dataset from Zenodo (~620 MB zip) if `data/raw/` is empty. Run the notebooks in order:
+**Cache consistency:** predictions are currently matched to observations by row position. The notebook does not automatically validate a cache fingerprint or row identifiers. If you change the processed data, forecasting features, eligibility filters, row ordering, train/validation/test splits or LSTM training code, set `RETRAIN_LSTM = True` to regenerate compatible results. Treat the supplied cache as belonging to the accompanying processed dataset and notebook configuration.
 
-```bash
-jupyter nbconvert --to notebook --execute --inplace notebooks/01_data_acquisition_and_profiling.ipynb
-jupyter nbconvert --to notebook --execute --inplace notebooks/02_cleaning_and_trip_segmentation.ipynb
-jupyter nbconvert --to notebook --execute --inplace notebooks/03_eda.ipynb
-```
+Raw downloads are ignored by Git; selected processed files, LSTM results and extension CSVs are tracked. To keep the raw download somewhere else (for example outside OneDrive), set `EV_RAW_DIR` before starting Jupyter: `$env:EV_RAW_DIR="C:\ev_raw"` in PowerShell, or `export EV_RAW_DIR=~/ev_raw` on macOS/Linux.
 
-To keep the raw data somewhere else (for example outside OneDrive), set `EV_RAW_DIR` before starting Jupyter: `$env:EV_RAW_DIR="C:\ev_raw"` in PowerShell or `export EV_RAW_DIR=~/ev_raw` on macOS/Linux.
+**Windows note:** if an import fails with "An Application Control policy has blocked this file", Windows Smart App Control is blocking a brand-new package build. Install the previous release instead, e.g. `pip install "pandas<3.1"`.
 
-## Phase 1 results at a glance
+## Team
 
-- 98,061,214 raw readings from 7 vehicles (CUP1–CUP5 = CUPRA Born, ID1–ID2 = VW ID.3); 29 signals defined, 15 contain data.
-- Cleaned output: 911,145 rows on the 10 s grid (290,380 while driving), 2,389 trips, 43,662 km.
-- **The dataset has no HV battery current, no motor RPM and no odometer.** Energy is measured as SOC %/100 km, distance comes from integrating speed, and speed/acceleration replace RPM as features.
-- Outside temperature is the strongest driver of consumption (Spearman −0.56); average trip speed has almost no effect.
-- Battery pack max temperature (`bat_temp`) is logged in bursts (43% of driving rows after interpolation). Coolant outlet temperature (`bat_outlet_temp`, 91% coverage, r = 0.88) is a backup thermal target.
-- Data is very uneven: 46 trips for CUP3 vs 836 for ID2, and the CUPRAs were logged only from November to May.
-
-Details, tables and figures are in [docs/PHASE1_REPORT.md](docs/PHASE1_REPORT.md) and `reports/`.
-
-## Ground rules for Phases 2–5
-
-- Split train and test **by trip or by vehicle** (GroupKFold), never by random rows.
-- For "rest of the trip" and "5 minutes ahead" models, build features only from rows up to the prediction time (`trip_elapsed_s`). Whole-trip features, including a regime clustered on whole trips, leak the future.
-- For energy work, filter trips with `energy_valid_5km` or `energy_valid_20km`.
-- Permutation tests shuffle within each vehicle.
-
-### Open decisions
-
-- Thermal target for RQ2/RQ4: `bat_temp` (pack max, 43% coverage) or `bat_outlet_temp` (91% coverage)?
-- Thermal-demand label: temperature ≥ 30.3 °C in 5 min, or a rise of ≥ 1.1 °C (16% positive)?
-- Minimum trip distance for the energy model: 5 km (1,374 trips) or 20 km (420 trips)?
+| Member | Main responsibility |
+| --- | --- |
+| Sumit Kolpe | Data loading, cleaning, EDA; energy use (RQ1) |
+| Dee Xie | Battery temperature forecasting (RQ2); data cleaning, EDA |
+| Hari Raman | Hypothesis testing; battery temperature forecasting (RQ2) |
+| Aditya Bajoria | Driving styles (RQ3); hypothesis testing |
+| Aditya Muppavarapu | Energy use (RQ1); driving styles (RQ3) |
 
 ## Data source and licence
 
